@@ -11,10 +11,15 @@ FROM node:22-alpine AS runtime
 
 WORKDIR /app
 
-COPY --from=dependencies /app/node_modules ./node_modules
+ENV NODE_ENV=production
 
-COPY package.json ./
+COPY package.json package-lock.json ./
+
+RUN npm ci --omit=dev
+
 COPY src ./src
+
+USER node
 
 EXPOSE 3000
 
