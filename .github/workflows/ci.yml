@@ -11,7 +11,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
@@ -31,7 +31,7 @@ jobs:
 
   sast:
     name: SAST - CodeQL
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     permissions:
       security-events: write
@@ -52,7 +52,7 @@ jobs:
         uses: github/codeql-action/analyze@v3
   docker:
     name: Build and Push Docker Image
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs:
       - test
       - sast
