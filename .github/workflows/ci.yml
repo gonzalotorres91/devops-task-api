@@ -110,3 +110,32 @@ jobs:
           file: ./docker/Dockerfile
           push: true
           tags: ghcr.io/gonzalotorres91/devops-task-api:latest
+  deploy:
+    name: Deploy to Kubernetes
+    runs-on: self-hosted
+    needs:
+      - docker
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply Kubernetes manifests
+        run: kubectl apply -f k8s/
+
+      - name: Restart application deployment
+        run: kubectl rollout restart deployment/devops-task-api -n devops-task-api
+
+      - name: Wait for rollout
+        run: kubectl rollout status deployment/devops-task-api -n devops-task-api --timeout=180s
+
+      - name: Verify Kubernetes resources
+        run: |
+          kubectl get deployment -n devops-task-api
+          kubectl get pods -n devops-task-api
+          kubectl get service -n devops-task-api
+          kubectl get ingress -n devops-task-api
+          kubectl get hpa -n devops-task-api
