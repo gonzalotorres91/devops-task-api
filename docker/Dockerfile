@@ -1,4 +1,4 @@
-FROM node:22-alpine AS dependencies
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
@@ -6,20 +6,25 @@ COPY package.json package-lock.json ./
 
 RUN npm ci
 
+COPY src ./src
 
-FROM node:22-alpine AS runtime
+
+FROM node:22-alpine AS production
 
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV PORT=3000
 
 COPY package.json package-lock.json ./
 
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev && npm cache clean --force
 
-COPY src ./src
+COPY --from=build /app/src ./src
 
-USER 1000
+RUN chown -R node:node /app
+
+USER node
 
 EXPOSE 3000
 
