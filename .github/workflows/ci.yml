@@ -109,7 +109,10 @@ jobs:
           context: .
           file: ./docker/Dockerfile
           push: true
-          tags: ghcr.io/gonzalotorres91/devops-task-api:latest
+          tags: |
+            ghcr.io/gonzalotorres91/devops-task-api:latest
+            ghcr.io/gonzalotorres91/devops-task-api:sha-${{ github.sha }}
+
   deploy:
     name: Deploy to Kubernetes
     runs-on: self-hosted
@@ -139,3 +142,52 @@ jobs:
           kubectl get service -n devops-task-api
           kubectl get ingress -n devops-task-api
           kubectl get hpa -n devops-task-api
+
+  smoke-test:
+    name: Post-deploy Smoke Test
+    runs-on: self-hosted
+    needs:
+      - deploy
+
+    steps:
+      - name: Verify API health
+        run: |
+          set -e
+          response=$(curl -sS -o /tmp/health.json -w '%{http_code}' http://10.0.2.15/health)
+          test "$response" = "200"
+          grep -q '"status":"ok"' /tmp/health.json
+          cat /tmp/health.json
+
+      - name: Verify Prometheus metrics
+        run: |
+          set -e
+          response=$(curl -sS -o /tmp/metrics.txt -w '%{http_code}' http://10.0.2.15/metrics)
+          test "$response" = "200"
+          grep -q 'http_requests_total' /tmp/metrics.txt
+          grep -q 'http_request_duration_seconds' /tmp/metrics.txt
+
+  dast:
+    name: DAST - OWASP ZAP
+    runs-on: self-hosted
+    needs:
+      - smoke-test
+
+    steps:
+      - name: Run OWASP ZAP Baseline Scan
+        run: |
+          mkdir -p zap-report
+          docker run --rm \
+            -v "$PWD/zap-report:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t http://10.0.2.15/health \
+            -r zap-report.html \
+            -w zap-report.md \
+            -J zap-report.json
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-dast-report
+          path: zap-report/
