@@ -177,13 +177,14 @@ jobs:
         run: |
           mkdir -p zap-report
           docker run --rm \
-            -v "$PWD/zap-report:/zap/wrk/:rw" \
+            -v /home/ubuntu/proyectos/devops-task-api:/zap/wrk/:rw \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py \
             -t http://10.0.2.15/health \
-            -r zap-report.html \
-            -w zap-report.md \
-            -J zap-report.json
+            -r zap-report/zap-report.html \
+            -w zap-report/zap-report.md \
+            -J zap-report/zap-report.json \
+            -c security/dast/zap-rules.tsv
 
       - name: Upload ZAP reports
         if: always()
