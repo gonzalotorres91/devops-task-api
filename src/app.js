@@ -67,6 +67,12 @@ const tasks = [
     completed: false
   }
 ];
+app.get("/", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "devops-task-api"
+  });
+});
 
 app.get("/health", (req, res) => {
   res.status(200).json({
